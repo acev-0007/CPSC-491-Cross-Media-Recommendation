@@ -12,7 +12,7 @@ PostgreSQL database hosted on Supabase for group integration testing.
 
 - Node.js and npm
 - Python 3
-- PostgreSQL 14+
+- PostgreSQL 14+ (only needed for the local database option)
 
 ## First-time setup
 
@@ -30,11 +30,42 @@ backend/.venv/bin/python -m pip install -r backend/requirements.txt
 On Windows, use `backend\.venv\Scripts\python.exe` instead of
 `backend/.venv/bin/python`.
 
-### 2. Configure PostgreSQL and the shared JWT secret
+### 2. Configure the database and the shared JWT secret
 
-Create a local database named `cross_media_recommendation`, then create
-`backend/.env` with your local PostgreSQL connection settings and a
-`JWT_SECRET` of at least 32 characters. For example:
+Choose **one** of the two database options below. Both go in
+`backend/.env`, which stays local. Never commit credentials.
+
+#### Option A: Shared Supabase database (team default)
+
+Ask the database owner for the shared connection string and the
+application's `JWT_SECRET`, then add them to `backend/.env`:
+
+```dotenv
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/postgres
+JWT_SECRET=the-shared-application-secret
+```
+
+- `DATABASE_URL` takes precedence over the `PG*` variables in
+  `backend/db.js`, so you can leave any `PG*` values in place.
+- Supabase is only the hosted PostgreSQL database. Express and the
+  application's own JWT authentication are unchanged, and the React app
+  never talks to Supabase directly.
+- Restart the backend after changing `.env`, then log in again so you
+  receive a token signed with the shared secret.
+- Migrations and seed data are applied once by the database owner. Do not
+  re-run them against the shared database.
+- Forum posts need at least one row in the `media` table. If the catalog
+  is empty, ask the database owner to load media before testing
+  discussions.
+- If the connection fails with a certificate error such as
+  `self-signed certificate in certificate chain`, try appending
+  `?sslmode=no-verify` to `DATABASE_URL`.
+
+#### Option B: Local PostgreSQL (alternative)
+
+Create a local database named `cross_media_recommendation`, then add your
+local PostgreSQL connection settings and a `JWT_SECRET` of at least 32
+characters to `backend/.env`. Leave `DATABASE_URL` unset. For example:
 
 ```dotenv
 PGHOST=localhost
@@ -45,7 +76,7 @@ PGDATABASE=cross_media_recommendation
 JWT_SECRET=replace-with-a-long-random-secret
 ```
 
-Keep `backend/.env` local; do not commit credentials.
+#### JWT secret
 
 The Express API, Friend Recommendation API, and AI Recommendation API
 must use the **same** `JWT_SECRET` within each development environment
@@ -54,12 +85,10 @@ to issue and verify authentication tokens.
 The AI Recommendation API requires `JWT_SECRET` to be loaded into its
 runtime environment before startup.
 
-You can use `DATABASE_URL` instead of the `PG*` variables to connect
-to a hosted PostgreSQL database such as Supabase.
-
 ### 3. Create the database schema and reference tags
 
-With PostgreSQL running and your local `psql` connection configured:
+This step applies to **Option B (local PostgreSQL) only**. With
+PostgreSQL running and your local `psql` connection configured:
 
 ```sh
 createdb cross_media_recommendation
@@ -72,10 +101,13 @@ psql -d cross_media_recommendation -f database/seed/seed_initial_tags.sql
 If the database already exists, do not recreate it. See
 [database/README.md](./database/README.md) for migration and seed details.
 
+For **Option A (shared Supabase)**, the schema already exists. Skip this
+step.
+
 ## Run the full application
 
-Start PostgreSQL, then start each application service in its own terminal from
-the repository root:
+Start PostgreSQL (local option only), then start each application service
+in its own terminal from the repository root:
 
 **Terminal 1 — Node/Express application API** (authentication, friends, media,
 activities, and other application endpoints):
@@ -125,6 +157,9 @@ npm run dev --prefix frontend
 Open the Vite URL printed in the terminal (normally
 `http://localhost:5173`). Stop each service with `Ctrl+C`.
 
+The Media Discussion Forum only needs Terminal 1 (Express API) and
+Terminal 4 (React frontend). It does not use either Python service.
+
 ### Default application ports
 
 | Service | Port |
@@ -148,6 +183,31 @@ VITE_AI_API_URL=http://localhost:8001
 
 Restart Vite after changing frontend environment variables.
 Do not commit local environment configuration files.
+
+### Media Discussion Forum
+
+1. Log in, then choose **Media Forums** on the dashboard (or **Forum** in
+   the header). This opens the media catalog.
+2. Select a title, then choose **Open Discussion**. The discussion URL uses
+   the selected item's ID (`/media-forum/<id>`).
+3. Create posts and replies. Content is saved in the `forum_posts` and
+   `forum_replies` tables and is still there after a refresh.
+
+The forum API (`/api/forums/...`) requires a valid login token for every
+request. Users can edit or delete only their own posts; Express and the
+database service enforce this regardless of what the frontend shows.
+Requesting discussions for a media item that does not exist returns a
+404 error.
+
+Known limitations:
+
+- Guests cannot view discussions. Every forum route requires login.
+- Replies load when **View Replies** is selected, not automatically.
+- The forum header shows the media item number, not its title.
+- The forum needs at least one media item in the catalog.
+- The Activity Feed frontend client (`activityFeedApi.js`) still reads its
+  token from `localStorage` only, so it does not work with a session-only
+  login. The forum was fixed; the feed has not been.
 
 ### Quick Friend Suggestions preview
 
@@ -214,6 +274,10 @@ cd backend
 For the standalone AI Recommendation tests, install that component's
 requirements as above, then run `.venv/bin/python -m pytest tests -q` from
 `backend/ai-backend`.
+
+The forum frontend and backend tests mock the database, so they are safe
+to run with either database option. Any test that needs a real database
+must use a local or CI database, never the shared Supabase instance.
 
 ## More documentation
 
