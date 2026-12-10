@@ -7,7 +7,7 @@ const NAV_ITEMS = [
   { label: "Friends", to: "/friends" },
   { label: "Suggestions", to: "/suggestions" },
   { label: "Activity", to: "/activity-feed" },
-  { label: "Forum", to: "/media-forum/1" },
+  { label: "Forum", to: "/media" },
   { label: "AI Recommendations", to: "/ai-recommendations" },
 ];
 

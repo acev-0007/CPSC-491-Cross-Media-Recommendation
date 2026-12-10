@@ -35,8 +35,8 @@ const features = [
   },
   {
     title: "Media Forums",
-    description: "Join discussions about movies and other media.",
-    path: "/media-forum/1",
+    description: "Pick a title and join its discussion.",
+    path: "/media",
     icon: "💬",
   },
 ];
