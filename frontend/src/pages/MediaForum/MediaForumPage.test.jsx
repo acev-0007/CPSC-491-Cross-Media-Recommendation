@@ -60,6 +60,7 @@ describe("MediaForumPage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
     setTestUser(1);
 
     forumApi.getMediaPosts.mockResolvedValue([post]);
@@ -306,6 +307,20 @@ describe("MediaForumPage", () => {
     } finally {
       window.confirm = originalConfirm;
     }
+  });
+
+  it("shows Edit and Delete for a session-only login", async () => {
+    localStorage.clear();
+    const payload = btoa(JSON.stringify({ userId: 1 }));
+    sessionStorage.setItem("token", `header.${payload}.signature`);
+
+    renderForum();
+
+    await screen.findByText(post.content);
+
+    expect(
+      screen.getByRole("button", { name: /^edit$/i })
+    ).toBeInTheDocument();
   });
 
   it("refreshes discussions", async () => {
