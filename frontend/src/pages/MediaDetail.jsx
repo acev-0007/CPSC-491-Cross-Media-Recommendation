@@ -50,6 +50,10 @@ function MediaDetail() {
       )}
       {media.description && <p>{media.description}</p>}
 
+      <p>
+        <Link to={`/media-forum/${media.id}`}>Open Discussion</Link>
+      </p>
+
       <h2>Tags</h2>
       {media.tags.length === 0 ? (
         <p>No approved tags yet.</p>
