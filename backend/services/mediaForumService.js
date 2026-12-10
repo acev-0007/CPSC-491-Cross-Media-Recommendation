@@ -46,6 +46,18 @@ async function createPost(userId, mediaId, content) {
   return result.rows[0];
 }
 
+// Check whether a media item exists in the shared catalog.
+async function mediaExists(mediaId) {
+  validateId(mediaId, "media ID");
+
+  const result = await pool.query(
+    "SELECT 1 FROM media WHERE id = $1",
+    [mediaId]
+  );
+
+  return result.rows.length > 0;
+}
+
 // Retrieve posts for one media item.
 async function getMediaPosts(mediaId, limit = 20) {
   validateId(mediaId, "media ID");
@@ -160,6 +172,7 @@ module.exports = {
   validateId,
   validateContent,
   createPost,
+  mediaExists,
   getMediaPosts,
   createReply,
   getPostReplies,

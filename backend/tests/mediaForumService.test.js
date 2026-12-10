@@ -93,6 +93,29 @@ describe("Media Forum Service", () => {
     );
   });
 
+  it("reports that an existing media item exists", async () => {
+    pool.query.mock.mockImplementation(async () => ({
+      rows: [{ "?column?": 1 }],
+    }));
+
+    assert.equal(await forumService.mediaExists(5), true);
+    assert.deepEqual(
+      pool.query.mock.calls[0].arguments[1],
+      [5]
+    );
+  });
+
+  it("reports that a missing media item does not exist", async () => {
+    assert.equal(await forumService.mediaExists(999), false);
+  });
+
+  it("rejects an invalid media ID when checking existence", async () => {
+    await assert.rejects(
+      () => forumService.mediaExists(0),
+      /Invalid media ID/
+    );
+  });
+
   it("retrieves posts for a media item", async () => {
     const posts = [
       {

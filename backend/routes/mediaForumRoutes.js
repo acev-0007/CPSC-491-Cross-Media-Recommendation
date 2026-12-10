@@ -131,6 +131,13 @@ router.get("/media/:mediaId", async (req, res) => {
   }
 
   try {
+    if (!(await forumService.mediaExists(Number(req.params.mediaId)))) {
+      return res.status(404).json({
+        success: false,
+        message: "Media item not found",
+      });
+    }
+
     const posts = await forumService.getMediaPosts(
       Number(req.params.mediaId),
       limit

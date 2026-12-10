@@ -25,6 +25,7 @@ describe("Media Forum API Routes", () => {
 
   const methods = [
     "createPost",
+    "mediaExists",
     "getMediaPosts",
     "createReply",
     "getPostReplies",
@@ -104,6 +105,10 @@ describe("Media Forum API Routes", () => {
         media_id: mediaId,
         content,
       })
+    );
+
+    forumService.mediaExists = mock.fn(
+      async () => true
     );
 
     forumService.getMediaPosts = mock.fn(
@@ -368,5 +373,34 @@ describe("Media Forum API Routes", () => {
     );
 
     assert.equal(result.status, 404);
+  });
+
+  it("returns 404 when retrieving posts for a nonexistent media item", async () => {
+    forumService.mediaExists = mock.fn(async () => false);
+
+    const result = await authenticatedRequest(
+      "/api/forums/media/999"
+    );
+
+    assert.equal(result.status, 404);
+    assert.equal(result.body.success, false);
+    assert.equal(result.body.message, "Media item not found");
+    assert.equal(forumService.getMediaPosts.mock.callCount(), 0);
+  });
+
+  it("checks media existence using the numeric media ID", async () => {
+    await authenticatedRequest("/api/forums/media/7");
+
+    assert.deepEqual(
+      forumService.mediaExists.mock.calls[0].arguments,
+      [7]
+    );
+  });
+
+  it("does not reveal media existence to unauthenticated requests", async () => {
+    const result = await request("/api/forums/media/999");
+
+    assert.equal(result.status, 401);
+    assert.equal(forumService.mediaExists.mock.callCount(), 0);
   });
 });
